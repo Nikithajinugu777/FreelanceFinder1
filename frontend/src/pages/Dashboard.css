@@ -1,0 +1,106 @@
+.top-bar {
+  background: white;
+  padding: 15px 25px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.role-text {
+  color: #555;
+  font-size: 14px;
+}
+
+.status-open {
+  background: #e6fffb;
+  color: #08979c;
+}
+
+.status-assigned {
+  background: #fff7e6;
+  color: #d46b08;
+}
+
+
+.dashboard {
+  padding: 30px;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logout-btn {
+  padding: 8px 14px;
+  background: #ff4d4f;
+  border: none;
+  color: white;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.project-card {
+  background: white;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.project-card h4 {
+  margin-bottom: 5px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: #e6f7ff;
+  color: #0050b3;
+}
+
+.btn {
+  padding: 6px 12px;
+  margin-right: 8px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-view {
+  background: #1677ff;
+  color: white;
+}
+
+.btn-apply {
+  background: #52c41a;
+  color: white;
+}
+
+.btn-accept {
+  background: #1890ff;
+  color: white;
+}
+
+.btn-reject {
+  background: #ff4d4f;
+  color: white;
+}
+
+.application-card {
+  background: #fafafa;
+  border-left: 4px solid #1677ff;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 4px;
+}
