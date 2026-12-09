@@ -8,8 +8,10 @@ const userSchema = new mongoose.Schema({
   
   // Profile fields
   profileComplete: { type: Boolean, default: false },
+  profileCompletePercent: { type: Number, default: 0 },
   yearsOfExperience: String,
-  skills: String,
+  skills: [String],
+  avatar: String,
   location: String,
   availability: String,
   bio: String

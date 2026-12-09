@@ -30,8 +30,11 @@ const bidSchema = new mongoose.Schema({
   status: {
     type: String,
     default: "pending",
-    enum: ["pending", "shortlisted", "accepted", "rejected"]
+    enum: ["pending", "shortlisted", "client_accepted", "freelancer_accepted", "accepted", "rejected"]
   },
+  clientAccepted: { type: Boolean, default: false },
+  freelancerAccepted: { type: Boolean, default: false },
+  paymentStatus: { type: String, default: "none", enum: ["none", "escrow", "released", "failed"] },
   createdAt: {
     type: Date,
     default: Date.now

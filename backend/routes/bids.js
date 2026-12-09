@@ -2,11 +2,39 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
+const jwt = require("jsonwebtoken");
+const nodemailer = require("nodemailer");
 const Bid = require("../models/Bid");
 
 const router = express.Router();
 
 const Project = require("../models/Project");
+const User = require("../models/User");
+
+const JWT_SECRET = process.env.JWT_SECRET || "SECRET_KEY";
+
+// Nodemailer transporter (uses env vars). Falls back to console log if not configured.
+let transporter = null;
+if (process.env.SMTP_HOST && process.env.SMTP_USER) {
+  transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587,
+    secure: process.env.SMTP_SECURE === "true",
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS
+    }
+  });
+} else {
+  transporter = {
+    sendMail: async (mailOptions) => {
+      console.log("[Email simulated] To:", mailOptions.to);
+      console.log("Subject:", mailOptions.subject);
+      console.log(mailOptions.text || mailOptions.html);
+      return Promise.resolve();
+    }
+  };
+}
 
 const uploadsDir = path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -34,15 +62,36 @@ const upload = multer({
 });
 
 // Accept freelancer
+// Client accepts a bid (offers the job to freelancer)
 router.post("/accept", async (req, res) => {
   try {
+    const token = req.headers.authorization;
+    if (!token) return res.status(401).json({ message: "No token provided" });
+    const decoded = jwt.verify(token, JWT_SECRET);
+
     const { bidId, projectId } = req.body;
 
-    await Bid.findByIdAndUpdate(bidId, { status: "accepted" });
+    const bid = await Bid.findById(bidId).populate("freelancerId", "name email");
+    if (!bid) return res.status(404).json({ message: "Bid not found" });
+
+    bid.clientAccepted = true;
+    bid.status = "client_accepted";
+    await bid.save();
+
     await Project.findByIdAndUpdate(projectId, { status: "assigned" });
 
-    res.json({ message: "Freelancer accepted" });
+    // notify freelancer by email
+    const freelancer = bid.freelancerId;
+    const mailOpts = {
+      to: freelancer.email,
+      subject: `Offer from client for project ${projectId}`,
+      text: `Hello ${freelancer.name},\n\nA client has accepted your application for project ${projectId}. Please login to your account to accept the offer and start work.\n\nThanks,\nFreelanceFinder`
+    };
+    await transporter.sendMail(mailOpts);
+
+    res.json({ message: "Client accepted offer, freelancer notified" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -56,6 +105,49 @@ router.post("/reject", async (req, res) => {
 
     res.json({ message: "Freelancer rejected" });
   } catch (error) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// Freelancer accepts client's offer (confirms and triggers escrow)
+router.post("/freelancer/accept", async (req, res) => {
+  try {
+    const token = req.headers.authorization;
+    if (!token) return res.status(401).json({ message: "No token provided" });
+    const decoded = jwt.verify(token, JWT_SECRET);
+
+    const { bidId, projectId } = req.body;
+    const bid = await Bid.findById(bidId).populate("freelancerId", "name email").populate("projectId", "title clientId");
+    if (!bid) return res.status(404).json({ message: "Bid not found" });
+
+    // Ensure the requester is the freelancer
+    if (String(bid.freelancerId._id) !== String(decoded.id)) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    bid.freelancerAccepted = true;
+    bid.status = "freelancer_accepted";
+    // simple escrow simulation
+    bid.paymentStatus = "escrow";
+    await bid.save();
+
+    // update project status
+    await Project.findByIdAndUpdate(projectId, { status: "in_progress" });
+
+    // notify client by email
+    // fetch client
+    const project = bid.projectId;
+    const client = await User.findById(project.clientId);
+    const mailOpts = {
+      to: client?.email || process.env.FALLBACK_NOTIFICATION_EMAIL,
+      subject: `Freelancer accepted your offer for ${project.title}`,
+      text: `Hello ${client?.name || 'Client'},\n\nThe freelancer ${bid.freelancerId.name} has accepted your offer for project "${project.title}". Funds are now held in escrow and work can commence.\n\nThanks,\nFreelanceFinder`
+    };
+    await transporter.sendMail(mailOpts);
+
+    res.json({ message: "Freelancer accepted — payment moved to escrow", bid });
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Server error" });
   }
 });
